@@ -118,23 +118,23 @@ function ev(f,m){const p=D[m],r=[];if(!p)return r;const a=Date.now();let c=null;
 const when=(t,e)=>dk(t)===dk(e)?`${dd(t)}, ${hh(t)}:00 a ${hh(e)}:00`:`${dd(t)}, ${hh(t)}:00 a ${dd(e)}, ${hh(e)}:00`;
 const dur=(t,e)=>{const m=Math.max(1,Math.round((e-t)/6e4)),h=m/60|0;return[h?h+' h':'',m%60?m%60+' min':''].filter(Boolean).join(' ')},hasta=e=>`${dk(e)===dk(Date.now())?'':dd(e)+', '}${hh(e)}:00`;
 /* ---- ¿se cumplió el pronóstico? Lluvia: desde 0,5 mm en 3 h; vale si cae en el mismo bloque o en el de al lado ---- */
-const WET=5,rb=t=>D.reg?.b.find(b=>b.t===t),OK={si:'Se cumplió',no:'No se cumplió',sin:'Llovió sin pronóstico',w:'Por confirmar'};
+const WET=5,rb=t=>D.reg?.b.find(b=>b.t===t),OK={si:'Se cumplió',sin:'Llovió sin pronóstico',w:'Por confirmar'};
 function res(b,f,m=S.m){
   if(!b||!b[m])return'';const i=f.i,e=b[m][i]>=WET,n=[rb(b.t-3*H),rb(b.t+3*H)];
   if(!b.o)return e?'w':'';
   if(e){if(b.o[i]>=WET||n.some(x=>x?.o&&x.o[i]>=WET))return'si';return n[1]&&!n[1].o||b.t+6*H>Date.now()?'w':'no'}
   return b.o[i]>=WET&&!n.some(x=>x?.[m]&&x[m][i]>=WET)?'sin':''}
-const tag=k=>k?`<span class="${k==='si'?'si':k==='w'?'s':'no'}">${k==='si'?'✓ ':''}${OK[k]}</span>`:'';
+const tag=k=>OK[k]?`<span class="${k==='si'?'si':k==='w'?'s':'no'}">${k==='si'?'✓ ':''}${OK[k]}</span>`:'';
 const ahoraOk=f=>{const p=D[S.m];if(!p||!(f.now>=.1))return'';const t=Math.floor(Date.now()/(3*H))*3*H,b=rb(t),i=p.t.findIndex(x=>x[0]===t);const e=b?.[S.m]?b[S.m][f.i]>=WET:i>=0&&f[S.m][i]>=.5;return e?'si':'sin'};
 function cumple(){
   const B=(D.reg?.b||[]).filter(b=>b.o),M=[['ec','ECMWF'],['gfs','GFS']];
-  if(!B.length){$('cum').innerHTML='<h2>¿Se cumplió el pronóstico?</h2><p>Todavía no hay bloques terminados para comparar.</p>';return}
+  if(!B.length){$('cum').innerHTML='<h2>Pronóstico cumplido</h2><p>Todavía no hay bloques terminados para comparar.</p>';return}
   const c=(m,k)=>B.reduce((s,b)=>s+G.filter(f=>res(b,f,m)===k).length,0),nm=S.m==='ec'?'ECMWF':'GFS';
   const L=[...B].reverse().map(b=>{const q=k=>G.filter(f=>res(b,f)===k),a=q('si'),n=q('no'),x=q('sin');if(!a.length&&!n.length&&!x.length)return'';
     const z=l=>[...new Set(l.map(f=>ZONAS[f.z]))].map(esc).join(', ');
-    return`<li><b>${dd(b.t)}, ${hm(b.t)} a ${hm(b.t+3*H)}</b>${a.length?`<br><span class="si">✓ Se cumplió en ${a.length} ${a.length===1?'granja':'granjas'}</span>: ${z(a)}.`:''}${n.length?`<br><span class="no">No se cumplió en ${n.length} ${n.length===1?'granja':'granjas'}</span>: ${z(n)}.`:''}${x.length?`<br><span class="no">Llovió sin pronóstico en ${x.length}</span>: ${z(x)}.`:''}</li>`}).filter(Boolean);
-  $('cum').innerHTML=`<h2>¿Se cumplió el pronóstico?</h2><p class="s">Desde el ${dd(B[0].t)}, ${hm(B[0].t)}. Se cuenta cada granja en cada bloque de 3 horas, desde 0,5 mm. Se da por cumplido si llovió en ese bloque o en el de al lado, según el satélite.</p>
-  <table><thead><tr><th>Modelo</th><th>Se cumplió</th><th>No se cumplió</th><th>Llovió sin pronóstico</th></tr></thead><tbody>${M.map(([m,n])=>`<tr><td>${n}</td><td><b class="si">${c(m,'si')}</b></td><td>${c(m,'no')}</td><td>${c(m,'sin')}</td></tr>`).join('')}</tbody></table>
+    return`<li><b>${dd(b.t)}, ${hm(b.t)} a ${hm(b.t+3*H)}</b>${a.length+n.length?`<br>Se esperaba lluvia en ${a.length+n.length} ${a.length+n.length===1?'granja':'granjas'}: ${z([...a,...n].sort((p,q)=>p.i-q.i))}.`:''}${a.length?`<br><span class="si">✓ Se cumplió en ${a.length}</span>: ${z(a)}.`:''}${x.length?`<br><span class="no">Llovió sin pronóstico en ${x.length}</span>: ${z(x)}.`:''}</li>`}).filter(Boolean);
+  $('cum').innerHTML=`<h2>Pronóstico cumplido</h2><p class="s">Desde el ${dd(B[0].t)}, ${hm(B[0].t)}. Se cuenta cada granja en cada bloque de 3 horas, desde 0,5 mm. Se da por cumplido si llovió en ese bloque o en el de al lado, según el satélite.</p>
+  <table><thead><tr><th>Modelo</th><th>Lluvia esperada</th><th>Se cumplió</th><th>Llovió sin pronóstico</th></tr></thead><tbody>${M.map(([m,n])=>`<tr><td>${n}</td><td>${c(m,'si')+c(m,'no')}</td><td><b class="si">${c(m,'si')}</b></td><td>${c(m,'sin')}</td></tr>`).join('')}</tbody></table>
   <h3>Bloque por bloque, ${nm}</h3>${L.length?`<ul>${L.slice(0,16).join('')}</ul>`:'<p>No se esperaba ni cayó lluvia apreciable.</p>'}`;
 }
 /* ---- mapa ---- */
@@ -168,9 +168,9 @@ function time(){
   const vs=F.map(x=>x.now?0:serie(x)),top=Math.max(3,...vs);let h='',day='',hay=0;
   F.forEach((x,i)=>{const k=dk(x.t);if(k!==day){h+=(day?'</div></div>':'')+`<div class="dy"><b>${dd(x.t)}</b><div>`;day=k}
     const c=[x.o?'o':'',x.now?'n':'',!x.now&&!x.o&&x.e-x.t>3.1*H?'l':''].join(' ');
-    const fv=S.f>=0?[G[S.f]]:G.filter(vis),rs=x.o?fv.map(f=>res(rb(x.t),f)):[],mk=rs.includes('si')?'si':rs.includes('no')?'no':'';if(mk==='si')hay=1;
+    const fv=S.f>=0?[G[S.f]]:G.filter(vis),rs=x.o?fv.map(f=>res(rb(x.t),f)):[],mk=rs.includes('si')?'si':'';if(mk)hay=1;
     h+=x.now?`<button class="${c}" data-k="ahora" aria-pressed="${S.k==='ahora'}"><i></i>Ahora<br>${hm(x.t)}</button>`:
-    `<button class="${c}" data-k="${x.k}" aria-pressed="${S.k===x.k}" title="${dd(x.t)}, ${hm(x.t)} a ${hm(x.e)}: ${n1(vs[i])} mm${mk?'. '+OK[mk]:''}">${mk?`<em class="${mk}">${mk==='si'?'✓':'×'}</em>`:''}<i><u style="height:${vs[i]/top*100}%"></u></i><span>${hh(x.t)} a ${hh(x.e)}</span><br><b>${vs[i]<.05?'·':n1(vs[i])}</b></button>`});
+    `<button class="${c}" data-k="${x.k}" aria-pressed="${S.k===x.k}" title="${dd(x.t)}, ${hm(x.t)} a ${hm(x.e)}: ${n1(vs[i])} mm${mk?'. '+OK[mk]:''}">${mk?`<em class="si">✓</em>`:''}<i><u style="height:${vs[i]/top*100}%"></u></i><span>${hh(x.t)} a ${hh(x.e)}</span><br><b>${vs[i]<.05?'·':n1(vs[i])}</b></button>`});
   const l=$('tl').scrollLeft;$('tl').innerHTML=h+'</div></div>';$('tl').scrollLeft=l;
   $('cap').innerHTML=`<b>${S.f>=0?esc(G[S.f].n):(S.z!==''?esc(ZONAS[S.z]):'Todas las zonas')+', la mayor'}</b>, mm${hay?'. <b class="si">✓ se cumplió</b>':''}<span class="ky">${hay?'':' por bloque'}.<span class="k" style="background:var(--obs)"></span>Ya cayó (satélite)<span class="k" style="background:var(--pro)"></span>Pronóstico ${S.m==='ec'?'ECMWF':'GFS'}</span>`;
 }
@@ -180,7 +180,7 @@ const next=f=>{const e=ev(f,S.m)[0];return e?`${e.ya?'Desde ahora hasta '+hasta(
 const past=(x,f)=>{const b=rb(x.t);return b?.[S.m]?`Se esperaba ${n1(b[S.m][f.i]/10)} mm<br>${tag(res(b,f))}`:''};
 const lab=x=>x.now?'Ahora'+(D.sat?', imagen de '+hm(D.sat.t):''):`${dd(x.t)}, ${hm(x.t)} a ${hm(x.e)}`;
 const hist=f=>{const l=(D.reg?.b||[]).filter(b=>b.o&&res(b,f)).reverse().slice(0,10);return`<h3>Pronóstico y lo que cayó, ${S.m==='ec'?'ECMWF':'GFS'}</h3>`+(l.length?`<table><thead><tr><th>Bloque</th><th>Esperado</th><th>Cayó</th><th>Resultado</th></tr></thead><tbody>${l.map(b=>`<tr><td>${dd(b.t)},<br>${hh(b.t)} a ${hh(b.t+3*H)} h</td><td>${n1(b[S.m][f.i]/10)}</td><td>${n1(b.o[f.i]/10)}</td><td style="white-space:normal">${tag(res(b,f))}</td></tr>`).join('')}</tbody></table>`:'<p>No se esperaba ni cayó lluvia apreciable en los bloques comparados.</p>')};
-const cuenta=(x,R)=>{const k=R.map(f=>res(rb(x.t),f)),n=v=>k.filter(q=>q===v).length,a=n('si'),b=n('no');return a+b?`<p>El pronóstico <b class="${a?'si':'no'}">${a?`se cumplió en ${a} de ${a+b} granjas`:`no se cumplió en ${b} ${b===1?'granja':'granjas'}`}</b> donde se esperaba lluvia.</p>`:''};
+const cuenta=(x,R)=>{const k=R.map(f=>res(rb(x.t),f)),n=v=>k.filter(q=>q===v).length,a=n('si'),b=n('no');return a?`<p>El pronóstico <b class="si">se cumplió en ${a} de ${a+b} granjas</b> donde se esperaba lluvia.</p>`:b?`<p>Se esperaba lluvia en ${b} ${b===1?'granja':'granjas'}.</p>`:''};
 function panel(){
   const x=cur();let h='';
   if(S.f>=0){const f=G[S.f],a=ev(f,'ec'),b=ev(f,'gfs'),c=ev(f,S.m)[0],on=f.now>=.1;
